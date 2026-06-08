@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Адмін Панель</title>
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1920') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            text-align: center;
+            padding-top: 50px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            display: inline-block;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+        h1 {
+            color: #2e7d32;
+            margin-bottom: 20px;
+        }
+        .counter {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 1.2rem;
+        }
+        .counter b {
+            font-size: 2rem;
+            display: block;
+        }
+        .btn {
+            display: block;
+            background: #4caf50;
+            color: white;
+            padding: 15px;
+            margin: 15px 0;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #388e3c;
+        }
+        .btn-warning {
+            background: #ffa000;
+        }
+        .btn-warning:hover {
+            background: #f57c00;
+        }
+        .btn-exit {
+            background: #d32f2f;
+            margin-top: 30px;
+        }
+        .btn-exit:hover {
+            background: #b71c1c;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🧑‍⚖️ Адмін-панель</h1>
+        <div class="counter">
+            Заявок на перевірку:
+            <b>{{ pending_count }}</b>
+        </div>
+
+        <a href="{{ url_for('admin_review') }}" class="btn">🚜 Перевірити нові заявки</a>
+        <a href="{{ url_for('admin_map') }}" class="btn btn-warning">🗺 Карта всіх полів (Видалення)</a>
+        <a href="{{ url_for('logout') }}" class="btn btn-exit">🚪 Вийти</a>
+    </div>
+</body>
+</html>

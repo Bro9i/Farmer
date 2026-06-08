@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Фермерський дашборд</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>Вітаємо, {{ username }}! (Фермер)</h1>
+    <p>Тут загальні новини для всіх користувачів</p>
+
+    <a class="button" href="{{ url_for('farmer_account', username=username) }}">Мій особистий кабінет</a>
+    <a class="button" href="{{ url_for('home') }}">⬅ На головну</a>
+  </div>
+</body>
+</html>

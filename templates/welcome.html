@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Ласкаво просимо</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>Добрий день, {{ username }}!</h1>
+    <p>Ви увійшли як <strong>{{ role }}</strong></p>
+
+    <a class="button" href="{{ url_for('home') }}">⬅ На головну</a>
+  </div>
+</body>
+</html>

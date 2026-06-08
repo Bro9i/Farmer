@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Реєстрація</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      box-sizing: border-box;
+      font-size: 16px;
+    }
+    .phone-input {
+      margin: 10px 0;
+    }
+    .phone-hint {
+      color: #666;
+      font-size: 0.8rem;
+      margin-top: -5px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 Реєстрація</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+      <input type="text" name="username" placeholder="Ім'я користувача" required>
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Пароль" required>
+
+      <div class="phone-input">
+        <input type="tel" name="phone" placeholder="Номер телефону (наприклад: +380501234567)">
+        <div class="phone-hint">📱 Номер потрібен для зв'язку з вами</div>
+      </div>
+
+      <select name="role" required>
+        <option value="">Оберіть роль</option>
+        <option value="farmer">Фермер</option>
+        <option value="user">Користувач</option>
+      </select>
+
+      <button type="submit">Зареєструватися</button>
+    </form>
+
+    <a class="button" href="{{ url_for('home') }}">⬅ На головну</a>
+  </div>
+</body>
+</html>

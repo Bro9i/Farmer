@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Карта Адміна - Супутник</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; overflow: hidden; }
+        #map { height: 100vh; width: 100%; }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            display: flex;
+            gap: 20px;
+            border-bottom: 4px solid #4caf50;
+        }
+
+        .controls a {
+            color: #2e7d32;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 5px 10px;
+        }
+
+        .controls a:hover { background: #e8f5e9; }
+
+        .stats {
+            border-left: 2px solid #4caf50;
+            padding-left: 20px;
+        }
+
+        .delete-btn {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .legend {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            max-width: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            border-left: 4px solid #4caf50;
+        }
+
+        .farmer-section {
+            margin-bottom: 10px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        .farmer-name {
+            font-weight: bold;
+            color: #2e7d32;
+            margin: 5px 0;
+        }
+
+        .field-item {
+            display: flex;
+            align-items: center;
+            padding: 3px 0;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .field-item:hover {
+            background: #f5f5f5;
+        }
+
+        .color-box {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            border-radius: 4px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            display: none;
+        }
+        .notification.success { background: #4caf50; }
+        .notification.error { background: #d32f2f; }
+
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+            z-index: 2000;
+            border-top: 4px solid #4caf50;
+        }
+
+        .layer-switcher {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            border-left: 4px solid #4caf50;
+        }
+
+        .layer-switcher button {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+            font-weight: bold;
+        }
+
+        .layer-switcher button.active {
+            background: #4caf50;
+            color: white;
+            border-color: #2e7d32;
+        }
+    </style>
+</head>
+<body>
+    <!-- Кнопки перемикання шарів -->
+    <div class="layer-switcher">
+        <button id="btnSatellite" class="active">🛰 Супутник</button>
+        <button id="btnMap">🗺 Мапа</button>
+    </div>
+
+    <div class="controls">
+        <b>🗺 Адмін-панель</b>
+        <a href="/admin_dashboard">📊 Дашборд</a>
+        <a href="/admin/review">📝 Заявки</a>
+        <div class="stats">Всього полів: <span id="total-fields">0</span></div>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="legend" id="legend">
+        <h4 style="margin:0 0 10px 0;">📋 Список полів</h4>
+        <div id="legend-content">Завантаження...</div>
+    </div>
+
+    <div class="loading" id="loading">⏳ Видалення...</div>
+    <div class="notification" id="notification"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // ========== СУПУТНИКОВА КАРТА ==========
+        const map = L.map('map').setView([48.4, 31.2], 6);
+
+        // Шар 1: Супутник ESRI
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© <a href="https://www.esri.com/">ESRI</a>',
+            maxZoom: 20
+        });
+
+        // Шар 2: Українські підписи
+        const labelsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap',
+            subdomains: 'abcd',
+            maxZoom: 20
+        });
+
+        // Шар 3: Звичайна мапа
+        const mapLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap',
+            subdomains: 'abcd',
+            maxZoom: 20
+        });
+
+        // Додаємо супутник + підписи за замовчуванням
+        satelliteLayer.addTo(map);
+        labelsLayer.addTo(map);
+
+        // Масштаб
+        L.control.scale({ metric: true, position: 'bottomleft' }).addTo(map);
+
+        // ========== ПЕРЕМИКАННЯ ШАРІВ ==========
+        document.getElementById('btnSatellite').addEventListener('click', function() {
+            map.eachLayer(layer => {
+                if (layer !== labelsLayer) {
+                    map.removeLayer(layer);
+                }
+            });
+            satelliteLayer.addTo(map);
+
+            document.getElementById('btnSatellite').classList.add('active');
+            document.getElementById('btnMap').classList.remove('active');
+        });
+
+        document.getElementById('btnMap').addEventListener('click', function() {
+            map.eachLayer(layer => {
+                map.removeLayer(layer);
+            });
+            mapLayer.addTo(map);
+
+            document.getElementById('btnMap').classList.add('active');
+            document.getElementById('btnSatellite').classList.remove('active');
+        });
+
+        // ========== ДАНІ З СЕРВЕРА ==========
+        const all = {{ all_fields|tojson }};
+        let totalFields = 0;
+        const polygons = {};
+
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            notification.style.display = 'block';
+            setTimeout(() => notification.style.display = 'none', 3000);
+        }
+
+        function setLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        async function deleteField(farmer, fieldId, fieldElement) {
+            if(!confirm('Видалити це поле?')) return;
+
+            setLoading(true);
+
+            try {
+                const res = await fetch('/admin/delete_field', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ farmer, id: fieldId })
+                });
+
+                if (res.ok) {
+                    showNotification('✅ Поле видалено', 'success');
+
+                    if (polygons[`${farmer}_${fieldId}`]) {
+                        map.removeLayer(polygons[`${farmer}_${fieldId}`]);
+                    }
+
+                    if (fieldElement) fieldElement.remove();
+
+                    totalFields--;
+                    document.getElementById('total-fields').textContent = totalFields;
+                } else {
+                    showNotification('❌ Помилка при видаленні', 'error');
+                }
+            } catch(e) {
+                showNotification('❌ Помилка з\'єднання', 'error');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Відображення полів
+        function displayFields() {
+            const legendContent = document.getElementById('legend-content');
+            legendContent.innerHTML = '';
+
+            Object.keys(all).forEach(farmer => {
+                if (!Array.isArray(all[farmer]) || all[farmer].length === 0) return;
+
+                // Унікальний колір для фермера
+                const hue = (farmer.length * 50) % 360;
+                const color = `hsl(${hue}, 70%, 45%)`;
+
+                const section = document.createElement('div');
+                section.className = 'farmer-section';
+                section.innerHTML = `<div class="farmer-name">👨‍🌾 ${farmer}</div>`;
+
+                all[farmer].forEach(f => {
+                    if (!f.path) return;
+
+                    totalFields++;
+
+                    // Полігон на карті
+                    const polygon = L.polygon(f.path, {
+                        color: color,
+                        weight: 3,
+                        fillOpacity: 0.3
+                    }).addTo(map);
+
+                    polygons[`${farmer}_${f.id}`] = polygon;
+
+                    // Попап
+                    polygon.bindPopup(`
+                        <div style="min-width:200px;">
+                            <h4 style="margin:0 0 10px 0; color:${color};">👨‍🌾 ${farmer}</h4>
+                            <b>🌾 Культура:</b> ${f.crop || '?'}<br>
+                            <b>📏 Площа:</b> ${f.area || '?'} га<br>
+                            <b>📅 Посів:</b> ${f.sow_date || '?'}<br>
+                            <b>💊 Добрива:</b> ${f.fertilizer || '?'}<br>
+                            <b>📱 Телефон:</b> ${f.phone || '?'}<br>
+                            <button onclick="deleteField('${farmer}', '${f.id}', this.parentElement.parentElement._popup._source)"
+                                    style="background:#d32f2f; color:white; border:none; padding:8px; width:100%; margin-top:10px; border-radius:5px; cursor:pointer;">
+                                🗑 Видалити поле
+                            </button>
+                        </div>
+                    `);
+
+                    // Елемент в легенді
+                    const item = document.createElement('div');
+                    item.className = 'field-item';
+                    item.innerHTML = `
+                        <div class="color-box" style="background:${color};"></div>
+                        <div style="flex:1;">${f.crop || 'Поле'} (${f.area || '?'} га)</div>
+                        <button onclick="deleteField('${farmer}', '${f.id}', this.parentElement)"
+                                style="background:#d32f2f; color:white; border:none; border-radius:3px; width:20px; height:20px; cursor:pointer; margin-left:5px;">✖</button>
+                    `;
+
+                    item.onclick = (e) => {
+                        if (e.target.tagName !== 'BUTTON') {
+                            map.fitBounds(polygon.getBounds());
+                            polygon.openPopup();
+                        }
+                    };
+
+                    section.appendChild(item);
+                });
+
+                legendContent.appendChild(section);
+            });
+
+            document.getElementById('total-fields').textContent = totalFields;
+            if (totalFields === 0) {
+                legendContent.innerHTML = '<p style="text-align:center; color:#999;">Немає доданих полів</p>';
+            }
+        }
+
+        displayFields();
+    </script>
+</body>
+</html>

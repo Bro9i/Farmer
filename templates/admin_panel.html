@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Модерація заявок</title>
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1920') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            padding: 30px;
+            margin: 0;
+        }
+        h1 { color: #fff; margin-bottom: 30px; }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border-left: 5px solid #ffa000;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .info {
+            flex: 1;
+        }
+        .info p {
+            margin: 8px 0;
+        }
+        .info b {
+            color: #2e7d32;
+        }
+        .phone-info {
+            background: #e8f5e9;
+            padding: 5px 10px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-left: 20px;
+        }
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            transition: opacity 0.3s;
+            min-width: 150px;
+        }
+        .btn:hover {
+            opacity: 0.9;
+        }
+        .btn-ok { background: #4caf50; }
+        .btn-no { background: #d32f2f; }
+        .back-link {
+            color: #81c784;
+            text-decoration: none;
+            font-size: 18px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .empty {
+            background: rgba(255,255,255,0.9);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            color: #333;
+        }
+        .area-badge {
+            background: #2e7d32;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="{{ url_for('admin_dashboard') }}" class="back-link">⬅ Назад до панелі</a>
+        <h1>🚜 Перевірка нових заявок</h1>
+
+        {% if applications %}
+            {% for app in applications %}
+            <div class="card">
+                <div class="info">
+                    <p><b>👨‍🌾 Фермер:</b> {{ app.farmer }}</p>
+                    <p><b>🌾 Культура:</b> {{ app.crop }}</p>
+                    <p><b>💊 Добрива:</b> {{ app.fertilizer }}</p>
+                    <p><b>📏 Площа:</b> {{ app.area }} га</p>
+                    <p><b>📅 Дата посіву:</b> {{ app.sow_date }}</p>
+                    <div class="phone-info">
+                        <b>📱 Телефон:</b> {{ app.phone or 'Не вказано' }}
+                    </div>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-ok" onclick="handleAction('approve', {{ app.id }})">✅ Схвалити</button>
+                    <button class="btn btn-no" onclick="handleAction('reject', {{ app.id }})">❌ Відхилити</button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty">
+                <h2>✨ Немає нових заявок на перевірку</h2>
+                <p>Всі заявки оброблені</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        async function handleAction(type, id) {
+            if (type === 'reject' && !confirm('Ви впевнені, що хочете відхилити цю заявку?')) {
+                return;
+            }
+
+            if (type === 'approve' && !confirm('Схвалити цю заявку?')) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/admin/${type}/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (res.ok) {
+                    location.reload();
+                } else {
+                    alert('❌ Помилка при обробці запиту');
+                }
+            } catch(e) {
+                alert('❌ Помилка з\'єднання');
+            }
+        }
+    </script>
+</body>
+</html>

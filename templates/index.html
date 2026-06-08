@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Фермерський портал</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>👨‍🌾 Фермерський портал</h1>
+    <a class="button" href="{{ url_for('register') }}">Реєстрація</a>
+    <a class="button" href="{{ url_for('login') }}">Вхід</a>
+  </div>
+</body>
+</html>

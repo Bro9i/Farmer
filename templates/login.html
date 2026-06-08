@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Вхід</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>Вхід до акаунту</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+      <input type="text" name="username" placeholder="Ім'я користувача">
+      <input type="password" name="password" placeholder="Пароль">
+      <button type="submit">Увійти</button>
+    </form>
+
+    <a class="button" href="{{ url_for('home') }}">⬅ На головну</a>
+  </div>
+</body>
+</html>
